@@ -73,6 +73,15 @@ Set `RSS_YOUTUBE_DATA_KEY` to your YouTube Data API v3 key and pass a channel ha
 $ RSS_YOUTUBE_DATA_KEY=your-api-key omae-douyo fetch "https://www.youtube.com/@startpythonclub9441" videos.jsonl
 ```
 
+> [!TIP]
+> You can retrieve the API key with the `gcloud` CLI:
+>
+> ```
+> $ RSS_YOUTUBE_DATA_KEY=$(gcloud services api-keys get-key-string projects/<PROJECT_ID>/locations/global/keys/<KEY_UID> --format="value(keyString)") omae-douyo fetch "https://www.youtube.com/playlist?list=PL..." videos.jsonl
+> ```
+>
+> See the [`gcloud services api-keys` reference](https://docs.cloud.google.com/sdk/gcloud/reference/services/api-keys) for details.
+
 ## Development
 
 ### Sub commands
