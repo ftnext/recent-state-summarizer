@@ -51,3 +51,31 @@ class TestZennRSS:
         assert result[0]["url"] == "https://zenn.dev/ftnext/articles/abc123"
         assert result[1]["title"] == "Zennの記事タイトル2"
         assert result[1]["url"] == "https://zenn.dev/ftnext/articles/def456"
+
+    @respx.mock
+    def test_does_not_read_local_file_path(self, tmp_path):
+        local_feed = tmp_path / "local.xml"
+        local_feed.write_text(
+            """\
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Local secret</title>
+      <link>https://example.com/secret</link>
+    </item>
+  </channel>
+</rss>""",
+            encoding="utf-8",
+        )
+        respx.get("https://zenn.dev/ftnext/feed", params={"all": "1"}).mock(
+            return_value=httpx.Response(
+                status_code=200,
+                content=str(local_feed).encode("utf-8"),
+                headers={"content-type": "application/rss+xml"},
+            )
+        )
+
+        result = list(fetch_zenn_rss("https://zenn.dev/ftnext/feed?all=1"))
+
+        assert result == []

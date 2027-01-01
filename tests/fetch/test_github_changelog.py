@@ -284,3 +284,30 @@ class TestGitHubChangelog:
         list(fetch_github_changelog(FEED_URL, days=45))
 
         assert recorded_cutoff_days == [45]
+
+    @respx.mock
+    def test_does_not_read_local_file_path(self, fixed_cutoff, tmp_path):
+        local_feed = tmp_path / "local.xml"
+        local_feed.write_text(
+            build_rss_feed(
+                [
+                    (
+                        "Local secret",
+                        "https://example.com/secret",
+                        "Wed, 29 Jul 2026 14:01:07 +0000",
+                    )
+                ]
+            ),
+            encoding="utf-8",
+        )
+        respx.get(FEED_URL, params={"paged": 1}).mock(
+            return_value=httpx.Response(
+                status_code=200,
+                content=str(local_feed).encode("utf-8"),
+                headers={"content-type": "application/rss+xml"},
+            )
+        )
+
+        result = list(fetch_github_changelog(FEED_URL))
+
+        assert result == []

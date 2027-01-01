@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 from urllib.parse import urlparse
 
 import feedparser
@@ -64,7 +65,7 @@ def fetch_github_changelog(
             return
         response.raise_for_status()
 
-        feed = feedparser.parse(response.content)
+        feed = feedparser.parse(BytesIO(response.content))
         if not feed.entries:
             return
 

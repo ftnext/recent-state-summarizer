@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from io import BytesIO
 from urllib.parse import urlparse
 
 import feedparser
@@ -18,7 +19,7 @@ def fetch_zenn_rss(url: str) -> Generator[TitleTag, None, None]:
     response = http_client.get(url)
     response.raise_for_status()
 
-    feed = feedparser.parse(response.content)
+    feed = feedparser.parse(BytesIO(response.content))
 
     for entry in feed.entries:
         yield {"title": entry.title, "url": entry.link}

@@ -61,3 +61,34 @@ class TestHatenaBookmarkRSS:
             result[1]["description"]
             == "This is a sample article description 2"
         )
+
+    @respx.mock
+    def test_does_not_read_local_file_path(self, tmp_path):
+        local_feed = tmp_path / "local.xml"
+        local_feed.write_text(
+            """\
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF>
+  <item rdf:about="https://example.com/secret">
+    <title>Local secret</title>
+    <link>https://example.com/secret</link>
+    <description>Local description</description>
+  </item>
+</rdf:RDF>""",
+            encoding="utf-8",
+        )
+        respx.get("https://b.hatena.ne.jp/entrylist/it.rss").mock(
+            return_value=httpx.Response(
+                status_code=200,
+                content=str(local_feed).encode("utf-8"),
+                headers={"content-type": "application/xml"},
+            )
+        )
+
+        result = list(
+            fetch_hatena_bookmark_rss(
+                "https://b.hatena.ne.jp/entrylist/it.rss"
+            )
+        )
+
+        assert result == []
