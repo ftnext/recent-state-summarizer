@@ -1,3 +1,4 @@
+from io import BytesIO
 from typing import Generator, TypedDict
 from urllib.parse import urlparse
 
@@ -40,7 +41,7 @@ def fetch_hatena_bookmark_rss(
     response = http_client.get(url)
     response.raise_for_status()
 
-    feed = feedparser.parse(response.content)
+    feed = feedparser.parse(BytesIO(response.content))
 
     for entry in feed.entries:
         yield {

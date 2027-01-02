@@ -41,3 +41,31 @@ class TestNoteRSS:
         assert result[0]["url"] == "https://note.com/ftnext/n/n1234567890ab"
         assert result[1]["title"] == "noteの記事タイトル2"
         assert result[1]["url"] == "https://note.com/ftnext/n/ncdef01234567"
+
+    @respx.mock
+    def test_does_not_read_local_file_path(self, tmp_path):
+        local_feed = tmp_path / "local.xml"
+        local_feed.write_text(
+            """\
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Local secret</title>
+      <link>https://example.com/secret</link>
+    </item>
+  </channel>
+</rss>""",
+            encoding="utf-8",
+        )
+        respx.get("https://note.com/ftnext/rss").mock(
+            return_value=httpx.Response(
+                status_code=200,
+                content=str(local_feed).encode("utf-8"),
+                headers={"content-type": "application/xml"},
+            )
+        )
+
+        result = list(fetch_note_rss("https://note.com/ftnext/rss"))
+
+        assert result == []

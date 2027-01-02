@@ -56,3 +56,29 @@ class TestQiitaRSS:
         assert result[0]["url"] == "https://qiita.com/ftnext/items/abc123"
         assert result[1]["title"] == "Sample Qiita Article 2"
         assert result[1]["url"] == "https://qiita.com/ftnext/items/def456"
+
+    @respx.mock
+    def test_does_not_read_local_file_path(self, tmp_path):
+        local_feed = tmp_path / "local.xml"
+        local_feed.write_text(
+            """\
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xml:lang="ja-JP" xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <title>Local secret</title>
+    <link rel="alternate" href="https://example.com/secret"/>
+  </entry>
+</feed>""",
+            encoding="utf-8",
+        )
+        respx.get("https://qiita.com/ftnext/feed.atom").mock(
+            return_value=httpx.Response(
+                status_code=200,
+                content=str(local_feed).encode("utf-8"),
+                headers={"content-type": "application/atom+xml"},
+            )
+        )
+
+        result = list(fetch_qiita_rss("https://qiita.com/ftnext/feed.atom"))
+
+        assert result == []
